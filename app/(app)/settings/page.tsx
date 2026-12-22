@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { AccountActions, AccountDetails } from "./AccountDetails";
+import { NotificationSettings } from "./NotificationSettings";
 import { YourTaste } from "./YourTaste";
 
 export const metadata: Metadata = { title: "Settings" };
 
-// TODO: Stage 9 — save notification choices.
 export default function Settings() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
@@ -15,8 +15,7 @@ export default function Settings() {
       </Section>
 
       <Section title="Notifications">
-        <Toggle label="Price-drop alerts" hint="Email me when something I'm watching gets cheaper." />
-        <Toggle label="Birthday and holiday reminders" hint="Remind people I've shared my wishlist with before my birthday and holidays." />
+        <NotificationSettings />
       </Section>
 
       <Section title="Account">
@@ -43,17 +42,5 @@ function Section({ title, children }: { title: string; children: React.ReactNode
         {children}
       </div>
     </section>
-  );
-}
-
-function Toggle({ label, hint }: { label: string; hint: string }) {
-  return (
-    <label className="flex items-start gap-3">
-      <input type="checkbox" defaultChecked className="mt-1 size-4 accent-rose-600" />
-      <span>
-        <span className="font-medium">{label}</span>
-        <span className="block text-sm text-zinc-500">{hint}</span>
-      </span>
-    </label>
   );
 }

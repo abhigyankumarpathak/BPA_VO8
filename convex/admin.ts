@@ -4,6 +4,7 @@
 import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
 import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
+import { notifyPriceChange } from "./alerts";
 import { isQuality } from "./lib/taste";
 import { PRICE_CENTS } from "./premium";
 import { upsertProduct } from "./seed";
@@ -215,5 +216,39 @@ export const addLocalPick = mutation({
       impressions: 0,
       clicks: 0,
     });
+  },
+});
+
+// Demo for price-drop alerts: set a product's lowest store price. Everyone
+// watching it whose last seen price was higher gets an alert right away.
+// (A real launch would get new prices from store feeds instead.)
+export const setPrice = mutation({
+  args: { productName: v.string(), priceDollars: v.number() },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx);
+    if (!(args.priceDollars >= 1 && args.priceDollars <= 1000)) {
+      throw new ConvexError("Price must be between $1 and $1,000.");
+    }
+    const product = await ctx.db
+      .query("products")
+      .withIndex("by_name", (q) => q.eq("name", args.productName.trim()))
+      .first();
+    if (product === null) throw new ConvexError("Pick a product from the catalog list.");
+
+    // Change the cheapest store's price, then recompute the best price.
+    const cheapest = await ctx.db
+      .query("storePrices")
+      .withIndex("by_productId_and_priceCents", (q) => q.eq("productId", product._id))
+      .first();
+    if (cheapest === null) throw new ConvexError("That product has no store prices.");
+    await ctx.db.patch("storePrices", cheapest._id, { priceCents: Math.round(args.priceDollars * 100) });
+    const newBest = await ctx.db
+      .query("storePrices")
+      .withIndex("by_productId_and_priceCents", (q) => q.eq("productId", product._id))
+      .first();
+    await ctx.db.patch("products", product._id, { bestPriceCents: newBest!.priceCents });
+
+    const notified = await notifyPriceChange(ctx, product._id);
+    return `${product.name} is now $${(newBest!.priceCents / 100).toFixed(2)}. ${notified} ${notified === 1 ? "person" : "people"} alerted.`;
   },
 });

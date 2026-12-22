@@ -51,6 +51,8 @@ export function AdminDashboard() {
           rows={data.sponsored.map((l) => ({ ...l, cells: [l.brandName, l.product, l.targetTags.join(", ")] }))}
         />
       </ListingSection>
+
+      <PriceDropDemo />
     </div>
   );
 }
@@ -275,5 +277,49 @@ function AddSponsored({ onDone }: { onDone: () => void }) {
         {busy ? "Adding…" : "Add sponsored listing"}
       </button>
     </form>
+  );
+}
+
+// For the presentation: lower a product's price and watch the alert arrive
+// for everyone who tapped "Alert me" on it (convex/admin.ts setPrice).
+function PriceDropDemo() {
+  const setPrice = useMutation(api.admin.setPrice);
+  const names = useQuery(api.admin.catalogNames);
+  const [result, setResult] = useState<string | null>(null);
+  const { busy, error, submit } = useSubmit(() => {});
+
+  return (
+    <section className="flex flex-col gap-3">
+      <div>
+        <h2 className="heading text-xl">Demo: price drop</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          Set a product&rsquo;s lowest price. Everyone with &ldquo;Alert me&rdquo; on it gets an alert right away.
+        </p>
+      </div>
+      <form
+        className={FORM}
+        onSubmit={(e) => {
+          const f = new FormData(e.currentTarget);
+          setResult(null);
+          void submit(e, async () =>
+            setResult(await setPrice({ productName: String(f.get("product") ?? ""), priceDollars: Number(f.get("price")) })),
+          );
+        }}
+      >
+        <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Product
+            <input name="product" required list="price-names" placeholder="Start typing a product" className={FIELD} />
+            <datalist id="price-names">
+              {names?.map((n) => <option key={n} value={n} />)}
+            </datalist>
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">New price ($)<input name="price" type="number" required min={1} max={1000} step="0.01" className={FIELD} /></label>
+        </div>
+        {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+        {result && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{result}</p>}
+        <button type="submit" disabled={busy} className="btn-primary self-start">{busy ? "Updating…" : "Drop the price"}</button>
+      </form>
+    </section>
   );
 }

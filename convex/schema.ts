@@ -34,6 +34,9 @@ export default defineSchema({
     // Admins manage Local Picks and sponsored listings. Set by hand in the
     // Convex dashboard.
     isAdmin: v.optional(v.boolean()),
+    // Settings → Notifications. Missing means on.
+    priceDropAlerts: v.optional(v.boolean()), // tell me when a watched price drops
+    shareReminders: v.optional(v.boolean()), // let people I share with get reminders
   }),
 
   // A parent-approval request for an under-18 user. The parent opens a link
@@ -239,18 +242,21 @@ export default defineSchema({
 
   // ---------- Retention ----------
 
-  // A birthday/holiday reminder email for someone a wishlist was shared with.
-  // A scheduled Convex function (Stage 9) sends the ones that are due.
+  // A birthday/holiday reminder for a signed-in gift giver who tapped "Remind
+  // me" on a shared wishlist. A scheduled Convex function (reminders.send)
+  // runs at `remindAt` and leaves them an in-app notification. (The demo has
+  // no email; givers without an account can add the date to their calendar.)
   reminders: defineTable({
     wishlistId: v.id("wishlists"),
-    recipientEmail: v.string(),
+    recipientUserId: v.id("users"),
     occasion: v.string(), // e.g. "Birthday", "Christmas"
-    remindAt: v.number(), // when to send (ms since 1970)
+    remindAt: v.number(), // when to remind (ms since 1970)
     status: v.union(v.literal("scheduled"), v.literal("sent")),
+    // The pending scheduled function, so it can be canceled if the date changes.
+    scheduledId: v.optional(v.id("_scheduled_functions")),
   })
     .index("by_wishlistId", ["wishlistId"])
-    // "Scheduled reminders whose time has come", oldest first.
-    .index("by_status_and_remindAt", ["status", "remindAt"]),
+    .index("by_recipientUserId_and_wishlistId", ["recipientUserId", "wishlistId"]),
 
   // "Tell me when this product drops in price."
   priceAlerts: defineTable({
@@ -265,4 +271,17 @@ export default defineSchema({
     // When a product's price changes, find everyone watching it.
     .index("by_productId", ["productId"])
     .index("by_userId_and_productId", ["userId", "productId"]),
+
+  // In-app messages: price drops and gift reminders. Shown on the Alerts page,
+  // with an unread count on the nav.
+  notifications: defineTable({
+    userId: v.id("users"),
+    kind: v.union(v.literal("priceDrop"), v.literal("reminder")),
+    title: v.string(),
+    body: v.string(),
+    href: v.optional(v.string()), // where tapping it goes
+    read: v.boolean(),
+  })
+    .index("by_userId", ["userId"]) // newest first with .order("desc")
+    .index("by_userId_and_read", ["userId", "read"]),
 });

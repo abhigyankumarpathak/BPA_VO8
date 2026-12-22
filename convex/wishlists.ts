@@ -12,6 +12,7 @@ import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { randomToken, requireActiveUser } from "./users";
+import { rescheduleForWishlist } from "./reminders";
 
 const MAX_ITEMS = 200;
 const TOKEN_FORMAT = /^[0-9a-f]{32}$/;
@@ -149,11 +150,12 @@ export const updateDetails = mutation({
     if (eventDate !== "" && !realDate) {
       throw new ConvexError("That date doesn't look right.");
     }
-    await ctx.db.patch("wishlists", wishlist._id, {
-      title,
-      occasion: occasion || undefined,
-      eventDate: eventDate || undefined,
-    });
+    const details = { title, occasion: occasion || undefined, eventDate: eventDate || undefined };
+    await ctx.db.patch("wishlists", wishlist._id, details);
+    // Gift givers' reminders follow the new date (or are dropped without one).
+    if (details.eventDate !== wishlist.eventDate || details.occasion !== wishlist.occasion) {
+      await rescheduleForWishlist(ctx, { ...wishlist, ...details });
+    }
   },
 });
 

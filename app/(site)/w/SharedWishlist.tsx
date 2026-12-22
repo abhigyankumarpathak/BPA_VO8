@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import { ProductImage } from "@/components/ProductImage";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { occasionPhrase } from "@/convex/lib/occasion";
+import { downloadCalendarFile } from "@/lib/calendar";
 import { errorMessage } from "@/lib/errors";
 import { formatDate, formatPrice } from "@/lib/format";
 
@@ -60,7 +62,7 @@ export function SharedWishlist() {
         <p className="mt-1 text-zinc-600 dark:text-zinc-400">
           {wishlist.occasion && wishlist.eventDate && (
             <>
-              {wishlist.ownerFirstName}&rsquo;s {wishlist.occasion.toLowerCase()} is {formatDate(wishlist.eventDate)}.{" "}
+              {wishlist.ownerFirstName}&rsquo;s {occasionPhrase(wishlist.occasion)} is {formatDate(wishlist.eventDate)}.{" "}
             </>
           )}
           {wishlist.isOwner
@@ -68,6 +70,14 @@ export function SharedWishlist() {
             : `If you buy something, mark it so nobody doubles up. ${wishlist.ownerFirstName} won’t see what’s been bought.`}
         </p>
       </div>
+
+      {!wishlist.isOwner && wishlist.eventDate && (
+        <ReminderBar
+          token={token}
+          title={`${wishlist.ownerFirstName}’s ${occasionPhrase(wishlist.occasion)}`}
+          eventDate={wishlist.eventDate}
+        />
+      )}
 
       {wishlist.isOwner ? (
         <p className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -209,5 +219,64 @@ function BoughtControl({
       </div>
       {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
     </form>
+  );
+}
+
+// Reminders for gift givers: signed-in Wishly users get an in-app reminder a
+// week before (convex/reminders.ts); anyone can add the date to their own
+// calendar.
+function ReminderBar({ token, title, eventDate }: { token: string; title: string; eventDate: string }) {
+  const status = useQuery(api.reminders.forSharedList, { token });
+  const follow = useMutation(api.reminders.follow);
+  const unfollow = useMutation(api.reminders.unfollow);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const addToCalendar = () => downloadCalendarFile({ title, date: eventDate, url: window.location.href });
+
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-zinc-100 p-4 dark:bg-zinc-900">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-sm">
+          {status?.sent
+            ? "Reminder sent ✓ Check your Alerts."
+            : status?.remindAt
+              ? `We’ll remind you on ${new Date(status.remindAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.`
+              : "Don’t miss it: get a reminder a week before."}
+        </p>
+        {status?.allowed && !status.sent && (
+          status.remindAt ? (
+            <button type="button" disabled={busy} onClick={() => run(() => unfollow({ token }))} className="btn-secondary py-2 text-sm">
+              Cancel reminder
+            </button>
+          ) : (
+            <button type="button" disabled={busy} onClick={() => run(() => follow({ token }))} className="btn-primary py-2 text-sm">
+              Remind me in Wishly
+            </button>
+          )
+        )}
+        <button type="button" onClick={addToCalendar} className="btn-secondary py-2 text-sm">
+          Add to calendar
+        </button>
+      </div>
+      {status === null && (
+        <p className="text-xs text-zinc-500">
+          <Link href="/login" className="font-medium text-rose-600 hover:underline">Log in</Link> to get the reminder in Wishly instead.
+        </p>
+      )}
+      {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
+    </div>
   );
 }

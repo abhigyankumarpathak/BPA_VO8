@@ -2,9 +2,8 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ProductImage } from "@/components/ProductImage";
-import { ToggleButton } from "@/components/ToggleButton";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatPrice } from "@/lib/format";
@@ -86,11 +85,7 @@ export function ProductDetails() {
           </section>
         )}
 
-        {/* TODO: Stage 9 — save a priceAlerts row. */}
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-zinc-100 p-4 dark:bg-zinc-900">
-          <p className="flex-1 text-sm">Get an email if the price drops.</p>
-          <ToggleButton off="Alert me" on="Alert on ✓" />
-        </div>
+        <PriceAlert productId={product.productId} />
       </div>
     </div>
   );
@@ -124,5 +119,38 @@ function ReactionButtons({ productId }: { productId: Id<"products"> }) {
         {hidden ? "Undo “Not interested”" : "Not interested"}
       </button>
     </>
+  );
+}
+
+// "Alert me": watch this product's price. A drop shows up on the Alerts page
+// (convex/alerts.ts).
+function PriceAlert({ productId }: { productId: Id<"products"> }) {
+  const watching = useQuery(api.alerts.watching, { productId });
+  const watch = useMutation(api.alerts.watch);
+  const unwatch = useMutation(api.alerts.unwatch);
+  // Flip right away on tap, before the server confirms (SKILL.md §1).
+  const [pending, setPending] = useState<boolean | null>(null);
+  if (watching === undefined) return null;
+  const on = pending ?? watching;
+
+  async function toggle() {
+    setPending(!on);
+    try {
+      if (on) await unwatch({ productId });
+      else await watch({ productId });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-zinc-100 p-4 dark:bg-zinc-900">
+      <p className="flex-1 text-sm">
+        {on ? "We’ll alert you here if the price drops." : "Get an alert if the price drops."}
+      </p>
+      <button type="button" aria-pressed={on} onClick={toggle} className={on ? "btn-primary py-2 text-sm" : "btn-secondary py-2 text-sm"}>
+        {on ? "Alert on ✓" : "Alert me"}
+      </button>
+    </div>
   );
 }

@@ -9,14 +9,17 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as alerts from "../alerts.js";
 import type * as auth from "../auth.js";
 import type * as feed from "../feed.js";
 import type * as lib_age from "../lib/age.js";
+import type * as lib_occasion from "../lib/occasion.js";
 import type * as lib_taste from "../lib/taste.js";
 import type * as listings from "../listings.js";
 import type * as parentApprovals from "../parentApprovals.js";
 import type * as premium from "../premium.js";
 import type * as products from "../products.js";
+import type * as reminders from "../reminders.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
 import type * as swipe from "../swipe.js";
@@ -32,14 +35,17 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  alerts: typeof alerts;
   auth: typeof auth;
   feed: typeof feed;
   "lib/age": typeof lib_age;
+  "lib/occasion": typeof lib_occasion;
   "lib/taste": typeof lib_taste;
   listings: typeof listings;
   parentApprovals: typeof parentApprovals;
   premium: typeof premium;
   products: typeof products;
+  reminders: typeof reminders;
   seed: typeof seed;
   seedData: typeof seedData;
   swipe: typeof swipe;

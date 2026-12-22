@@ -38,6 +38,8 @@ export const me = query({
       birthDate: user.birthDate ?? null,
       status: user.status,
       isAdmin: user.isAdmin === true,
+      priceDropAlerts: user.priceDropAlerts !== false,
+      shareReminders: user.shareReminders !== false,
       username,
     };
   },
@@ -96,6 +98,15 @@ export const completeProfile = mutation({
       status: "pendingParentApproval",
     });
     return { status: "pendingParentApproval" as const };
+  },
+});
+
+// Settings → Notifications switches.
+export const setNotifications = mutation({
+  args: { priceDropAlerts: v.optional(v.boolean()), shareReminders: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    const userId = await requireActiveUser(ctx);
+    await ctx.db.patch("users", userId, args);
   },
 });
 
