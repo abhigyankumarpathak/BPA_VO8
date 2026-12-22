@@ -22,7 +22,7 @@ Team: Gokul Patibandla (CEO), Abhigyan Pathak (CTO), Ayaan Shameem (COO), Dylan 
 - Ages 13+ only. Users under 18 need parent approval (an email link to the parent) before their account is active.
 - Never sell or expose individual user data. Brands only ever see aggregate numbers.
 - Sponsored and Local Picks items must always carry a visible label.
-- Use placeholder/seed product data until affiliate programs approve us. Never scrape store websites.
+- Wishly is a BPA demo only, not a real launch. Products are permanent placeholders: made-up items, stores and prices from `convex/seedData.ts`, with emoji instead of photos. Never scrape store websites or use real product photos.
 - Keep secrets (deploy keys, API keys) in `.env.local` or the Render/Convex dashboards, never in commits.
 
 ## Tech stack

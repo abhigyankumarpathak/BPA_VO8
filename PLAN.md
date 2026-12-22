@@ -40,13 +40,14 @@ Build every page and navigation link with simple placeholder content, so the who
 - **Taste is vector-based (team decision, Dec 2026).** Each product gets a set of qualities (cozy, sporty, techie, minimalist, …), each with a strength from 0 to 1. Together these form the product's vector. Each user has a taste vector over the same qualities (`tasteProfiles.tagScores`), started from the quiz.
   - **Learning (proposed): logistic regression, trained one tap at a time.** Predicted chance of liking = sigmoid(taste · product). After each signal (♡ / swipe right = like, "Not interested" / swipe left = dislike), nudge the taste vector: `taste += rate × (actual − predicted) × product`. It learns more from surprises and barely changes when it was already right.
   - **Feed ranking:** sort by predicted chance of liking, filtered by budget, and skip anything already reacted to. Mix in a few less-certain items (about 1 in 10) so the feed doesn't get stuck in one style. This also chooses the swipe-mode cards (Stage 6).
-  - **Scale:** with ~50 seed products, score every product in a bounded query. With a real catalog, add a Convex vector index on product vectors for fast top-K lookup.
-  - **Later (after BPA, needs many users):** add "people like you also liked" (collaborative filtering), and/or text embeddings of product descriptions so new products get vectors automatically.
+  - **Scale:** with the 300-product seed catalog, score every product in a bounded query. (A much larger catalog would use a Convex vector index for fast top-K lookup; worth mentioning to judges, not needed for the demo.)
+  - **Future ideas for the business plan (not built):** "people like you also liked" (collaborative filtering), and text embeddings of product descriptions so new products get vectors automatically.
+- **Placeholder catalog (Dec 2026):** Wishly is a BPA demo only, so products stay made-up for good. `convex/seedData.ts` holds 300 products in 14 categories, each with an emoji, a description, 2–3 made-up store prices and hand-written quality strengths (its vector, e.g. `cozy 1, home .8`). 18 qualities, including beauty and pets. `npx convex run seed:run` (add `--prod` for the live site) adds new products and updates existing ones by name.
 
 ## Stage 5 — Home feed and product page
 - Feed reads from Convex with infinite scroll (Convex paginated queries, 20 cards at a time).
 - ♡ and "Not interested" update the profile.
-- Product page shows seeded prices across stores and a placeholder affiliate link.
+- Product page shows seeded prices across stores and a placeholder "Buy" link (the business plan describes affiliate links; the demo doesn't use real ones).
 
 ## Stage 6 — Swipe mode
 - "Refine my taste" swipe mode (left/right, keyboard arrows on desktop) updating the same scores.
@@ -67,5 +68,6 @@ Build every page and navigation link with simple placeholder content, so the who
 - Mobile-friendly layout, loading and empty states.
 - Short demo script for the 10-minute presentation.
 
-## Later (after BPA)
-- Real affiliate catalogs once approved; real payments for Premium; phone app.
+## Later (business plan only)
+Only as talking points for the business plan and judges' questions; none of this is built, since Wishly is a BPA demo:
+- Real products from affiliate networks' product feeds, real payments for Premium, a phone app.
