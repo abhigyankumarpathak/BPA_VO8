@@ -37,6 +37,11 @@ Build every page and navigation link with simple placeholder content, so the who
 ## Stage 4 — Taste quiz and recommendations
 - Real quiz questions → tags saved to the taste profile.
 - Recommendation score: tag matches + ♡ saves − "Not interested" signals.
+- **Taste is vector-based (team decision, Dec 2026).** Each product gets a set of qualities (cozy, sporty, techie, minimalist, …), each with a strength from 0 to 1. Together these form the product's vector. Each user has a taste vector over the same qualities (`tasteProfiles.tagScores`), started from the quiz.
+  - **Learning (proposed): logistic regression, trained one tap at a time.** Predicted chance of liking = sigmoid(taste · product). After each signal (♡ / swipe right = like, "Not interested" / swipe left = dislike), nudge the taste vector: `taste += rate × (actual − predicted) × product`. It learns more from surprises and barely changes when it was already right.
+  - **Feed ranking:** sort by predicted chance of liking, filtered by budget, and skip anything already reacted to. Mix in a few less-certain items (about 1 in 10) so the feed doesn't get stuck in one style. This also chooses the swipe-mode cards (Stage 6).
+  - **Scale:** with ~50 seed products, score every product in a bounded query. With a real catalog, add a Convex vector index on product vectors for fast top-K lookup.
+  - **Later (after BPA, needs many users):** add "people like you also liked" (collaborative filtering), and/or text embeddings of product descriptions so new products get vectors automatically.
 
 ## Stage 5 — Home feed and product page
 - Feed reads from Convex with infinite scroll (Convex paginated queries, 20 cards at a time).
