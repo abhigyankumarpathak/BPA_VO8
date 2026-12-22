@@ -44,6 +44,7 @@ Build every page and navigation link with simple placeholder content, so the who
 
 ## Stage 6 — Swipe mode
 - "Refine my taste" swipe mode (left/right, keyboard arrows on desktop) updating the same scores.
+- Sessions of 20 cards, then "Your feed is updated" with a "Keep going" option. Cards are products the user hasn't reacted to yet, favoring tags Wishly is least sure about, so each session is different.
 
 ## Stage 7 — Wishlist and gifting
 - Saved items → wishlist, private by default.

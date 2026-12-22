@@ -8,7 +8,10 @@ import { bestPrice, FEED_PRODUCTS } from "@/lib/placeholder-data";
 
 // TODO: Stage 6 — drag/flick cards left and right with spring motion
 // (SKILL.md §2–6), arrow keys on desktop, and save each answer to Convex.
-const DECK = FEED_PRODUCTS.slice(10, 18);
+// A session is 20 cards (PLAN.md, Stage 6); the placeholder deck is the 20
+// feed products.
+const SESSION_SIZE = 20;
+const DECK = FEED_PRODUCTS.slice(0, SESSION_SIZE);
 
 export function SwipeDeck() {
   const [index, setIndex] = useState(0);
@@ -19,7 +22,7 @@ export function SwipeDeck() {
         <p className="heading text-xl">All done. Your feed is updated.</p>
         <div className="flex gap-3">
           <button type="button" onClick={() => setIndex(0)} className="btn-secondary">
-            Go again
+            Keep going
           </button>
           <Link href="/feed" className="btn-primary">
             Back to my feed
