@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/ProductImage";
-import { getProduct } from "@/lib/placeholder-data";
 
 // TODO: Stage 2 placeholder copy — the team can refine the wording.
 const STEPS = [
@@ -18,7 +17,13 @@ const STEPS = [
   },
 ];
 
-const HERO_PRODUCTS = ["p5", "p1", "l1", "p17"].map((id) => getProduct(id)!);
+// Four catalog products as decoration (emoji tiles, like the feed).
+const HERO_PRODUCTS = [
+  { name: "Wireless Earbuds", category: "Tech", emoji: "🎧" },
+  { name: "Chunky Knit Blanket", category: "Home & Decor", emoji: "🧶" },
+  { name: "Basketball", category: "Sports & Fitness", emoji: "🏀" },
+  { name: "Watercolor Paint Set", category: "Art & Crafts", emoji: "🎨" },
+];
 
 export default function Landing() {
   return (
@@ -44,7 +49,7 @@ export default function Landing() {
         </div>
         <div className="grid grid-cols-2 gap-4" aria-hidden>
           {HERO_PRODUCTS.map((p) => (
-            <ProductImage key={p.id} product={p} />
+            <ProductImage key={p.name} product={p} />
           ))}
         </div>
       </section>

@@ -1,13 +1,10 @@
 "use client";
 
-import { useMutation, usePaginatedQuery } from "convex/react";
+import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ProductCard } from "@/components/ProductCard";
-import { ProductImage } from "@/components/ProductImage";
 import { api } from "@/convex/_generated/api";
-import { formatPrice } from "@/lib/format";
-import { bestPrice, getProduct, LOCAL_PICKS } from "@/lib/placeholder-data";
 
 const PAGE_SIZE = 20;
 const GRID = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
@@ -94,30 +91,42 @@ export function FeedGrid() {
   );
 }
 
-// Paid listings from Wilmington shops. Every card is labeled.
-// TODO: Stage 8 — real listings from the localPicks table (managed on the
-// admin page), with taps and clicks counted for the shops.
+const LOCAL_ROW_SIZE = 8;
+
+// Paid listings from Wilmington shops, best taste match first. Every card is
+// labeled "Local Pick".
 function LocalPicksRow() {
+  const cards = useQuery(api.listings.localRow);
+  // Choose which picks to show once, when the row first loads: ones the user
+  // hid earlier are skipped, but a card hidden now stays in place with Undo.
+  // (Setting state during render like this is React's pattern for "remember
+  // the first value"; it re-renders right away, before anything is shown.)
+  const [shown, setShown] = useState<string[] | null>(null);
+  if (cards && shown === null) {
+    setShown(
+      cards
+        .filter((c) => c.reaction !== "notInterested" && c.reaction !== "swipeLeft")
+        .slice(0, LOCAL_ROW_SIZE)
+        .map((c) => c.productId),
+    );
+  }
+
+  if (!cards || !shown || shown.length === 0) return null;
+  const byId = new Map(cards.map((c) => [c.productId as string, c]));
   return (
-    <section className="flex flex-col gap-4 rounded-3xl bg-lime-50 p-5 dark:bg-lime-950/40">
+    <section aria-labelledby="local-picks" className="flex flex-col gap-4 rounded-3xl bg-lime-50 p-5 dark:bg-lime-950/40">
       <div>
-        <h2 className="heading text-2xl">Local Picks</h2>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">From shops around Wilmington</p>
+        <h2 id="local-picks" className="heading text-2xl">Local Picks</h2>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">Paid listings from shops around Wilmington</p>
       </div>
       <div className="-mx-5 flex gap-4 overflow-x-auto px-5 pb-2">
-        {LOCAL_PICKS.map(({ productId, shopName }) => {
-          const product = getProduct(productId)!;
+        {shown.map((id) => {
+          const card = byId.get(id);
+          if (!card) return null; // listing paused since the row loaded
           return (
-            <article key={productId} className="flex w-44 shrink-0 flex-col gap-2 sm:w-52">
-              <div className="relative">
-                <ProductImage product={product} />
-                <span className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-xs font-medium text-white">
-                  Local Pick · {shopName}
-                </span>
-              </div>
-              <p className="font-medium leading-snug">{product.name}</p>
-              <p className="text-sm font-semibold">{formatPrice(bestPrice(product).priceCents)}</p>
-            </article>
+            <div key={id} className="w-44 shrink-0 sm:w-52">
+              <ProductCard card={card} />
+            </div>
           );
         })}
       </div>

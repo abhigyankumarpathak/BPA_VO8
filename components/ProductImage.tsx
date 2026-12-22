@@ -19,10 +19,6 @@ const TILE_COLORS: Record<string, string> = {
   "Games & Puzzles": "from-lime-100 to-green-200 dark:from-lime-950 dark:to-green-900",
   Pets: "from-cyan-100 to-sky-200 dark:from-cyan-950 dark:to-sky-900",
   Local: "from-lime-100 to-yellow-200 dark:from-lime-950 dark:to-yellow-900",
-  // Older placeholder categories, still used by lib/placeholder-data.ts.
-  Home: "from-amber-100 to-orange-200 dark:from-amber-950 dark:to-orange-900",
-  "Sports & Outdoors": "from-emerald-100 to-teal-200 dark:from-emerald-950 dark:to-teal-900",
-  "Hobbies & Books": "from-violet-100 to-fuchsia-200 dark:from-violet-950 dark:to-fuchsia-900",
 };
 const DEFAULT_COLORS = "from-zinc-100 to-zinc-200 dark:from-zinc-900 dark:to-zinc-800";
 

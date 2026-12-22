@@ -361,3 +361,45 @@ export const CATALOG: Record<string, SeedItem[]> = {
 export const RENAMED: Record<string, string> = {
   "Polaroid Photo Wall Kit": "Instant Photo Wall Kit",
 };
+
+// ---------- Local Picks ----------
+// Made-up Wilmington-area shops, each with one product, shown in the feed's
+// labeled "Local Picks" row. Shop names are invented; `area` is just the
+// neighborhood, never a street address. More can be added on the admin page.
+export type LocalSeed = { shop: string; area: string; item: SeedItem };
+
+export const LOCAL_SHOPS: LocalSeed[] = [
+  { shop: "Little Ember Candle Works", area: "Trolley Square", item: ["Hand-Poured Riverfront Candle", "🕯️", 22, "cozy 1, home .6", "Small-batch soy candle that smells like cedar and rain."] },
+  { shop: "Copperkettle Bakehouse", area: "Little Italy", item: ["Cannoli Gift Box", "🧁", 18, "cooking .8, cozy .4", "A dozen mini cannoli, filled fresh the morning you pick them up."] },
+  { shop: "Pagewick Books", area: "Downtown", item: ["Signed Local Author Novel", "📕", 24, "reading 1, cozy .3", "A mystery set along the Christina River, signed by the author."] },
+  { shop: "Brindle & Bloom", area: "Cool Spring", item: ["Pothos in a Hanging Pot", "🪴", 28, "home .9, cozy .4, wellness .3", "Easy-care trailing plant in a hand-glazed hanging pot."] },
+  { shop: "Mossbank Ceramics", area: "Union Park Gardens", item: ["Handmade Speckled Mug", "☕", 26, "artsy .8, cozy .6, home .4", "Wheel-thrown stoneware mug; no two glazes come out the same."] },
+  { shop: "Saltmarsh Records", area: "Trolley Square", item: ["Delaware Bands Vinyl Sampler", "💿", 30, "music 1, artsy .3", "Ten local bands on one LP, pressed in a limited run."] },
+  { shop: "Ironvale Bike Shop", area: "Forty Acres", item: ["Bike Tune-Up Gift Card", "🚲", 45, "sporty .8, outdoorsy .7", "A full tune-up with brakes, gears and a safety check."] },
+  { shop: "Fable & Fennel Tea", area: "Highlands", item: ["Loose-Leaf Tea Sampler", "🍵", 20, "cozy .8, wellness .6", "Six house blends in tins, with a steeping guide."] },
+  { shop: "Tidewater Threads", area: "Riverfront", item: ["Screen-Printed City Tee", "👕", 25, "streetwear .9, artsy .4", "Soft tee with a hand-printed Wilmington skyline."] },
+  { shop: "Pawpine Pet Supply", area: "Wawaset Park", item: ["Handmade Dog Bandana", "🐕", 14, "pets 1, artsy .3", "Reversible cotton bandana, sewn in the shop. Sizes S–L."] },
+  { shop: "Gridlock Game Café", area: "Downtown", item: ["Board Game Night Pass", "🎲", 15, "games 1, cozy .3", "Unlimited table time for two at the café's game library."] },
+  { shop: "Quillfern Paper Co.", area: "Little Italy", item: ["Letterpress Card Set", "✉️", 16, "artsy .8, reading .3", "Eight blank cards printed on a 100-year-old press."] },
+];
+
+// ---------- Sponsored ----------
+// Made-up brands paying to promote one catalog product each. A listing is
+// shown only to users whose taste matches its target qualities (see
+// convex/listings.ts), always labeled "Sponsored", never to Premium users.
+export type SponsoredSeed = { brand: string; product: string; targets: string[] };
+
+export const SPONSORED: SponsoredSeed[] = [
+  { brand: "Stridewell", product: "Cross-Training Shoes", targets: ["sporty", "wellness"] },
+  { brand: "Lumivale Audio", product: "Noise-Canceling Headphones", targets: ["techie", "music"] },
+  { brand: "Hearthmere", product: "Heated Throw Blanket", targets: ["cozy", "home"] },
+  { brand: "Kettlebrook Kitchen", product: "Pour-Over Coffee Set", targets: ["cooking", "cozy"] },
+  { brand: "Glowberry Skin", product: "Skincare Starter Set", targets: ["beauty", "wellness"] },
+  { brand: "Pixelforge", product: "Wireless Game Controller", targets: ["gaming"] },
+  { brand: "Trailmoss Outfitters", product: "Two-Person Tent", targets: ["outdoorsy", "travel"] },
+  { brand: "Wagtail & Co.", product: "Calming Pet Bed", targets: ["pets", "cozy"] },
+  { brand: "Inkwell Studio Supply", product: "Watercolor Paint Set", targets: ["artsy"] },
+  { brand: "Northbound Threads", product: "Varsity Jacket", targets: ["streetwear"] },
+  { brand: "Pageturn Press", product: "Fantasy Trilogy Box Set", targets: ["reading"] },
+  { brand: "Cubewise", product: "Strategy Board Game", targets: ["games"] },
+];

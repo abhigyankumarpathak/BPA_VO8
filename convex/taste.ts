@@ -22,7 +22,7 @@ import { addToWishlist, removeFromWishlist } from "./wishlists";
 
 const budgetValidator = v.union(v.literal("low"), v.literal("medium"), v.literal("high"));
 
-async function getProfile(ctx: QueryCtx, userId: Id<"users">) {
+export async function getProfile(ctx: QueryCtx, userId: Id<"users">) {
   return await ctx.db
     .query("tasteProfiles")
     .withIndex("by_userId", (q) => q.eq("userId", userId))
@@ -134,7 +134,12 @@ export function doubt(item: Scored) {
 // reacted to. Used by the feed (feed.refresh) and the recommend query.
 export async function rankForUser(ctx: QueryCtx, userId: Id<"users">, limit: number) {
   const { scored } = await scoreCatalog(ctx, userId);
+  return rankScored(scored, limit);
+}
 
+// Order already-scored products for the feed (rankForUser without the
+// database reads, so feed.refresh can leave sponsored products out first).
+export function rankScored(scored: Scored[], limit: number) {
   // Main list: highest predicted chance first (ties broken by name so the
   // order is stable).
   const ranked = [...scored].sort((a, b) => b.rank - a.rank || a.product.name.localeCompare(b.product.name));

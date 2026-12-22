@@ -1,13 +1,21 @@
-// The home feed: ranked by the taste model, read 20 cards at a time.
+// The home feed: ranked by the taste model, read 20 cards at a time, with
+// taste-matched "Sponsored" cards mixed in for non-Premium users.
 import { paginationOptsValidator } from "convex/server";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
-import { rankForUser } from "./taste";
+import { matchSponsored } from "./listings";
+import { isPremium } from "./premium";
+import { rankScored, scoreCatalog } from "./taste";
 import { requireActiveUser } from "./users";
 
 // How many products one feed holds. The seed catalog is ~50; with a real
 // catalog this keeps each refresh small (the top 200 is plenty to scroll).
 const FEED_SIZE = 200;
+// Sponsored cards: at most 1 in every 10, in the 5th spot of each group of 10
+// (positions 4, 14, 24, …), so one is visible near the top but never two
+// close together.
+const GROUP = 10;
+const SPONSORED_SLOT = 4;
 
 // Re-rank the signed-in user's feed with their latest taste. The feed page
 // calls this each time it opens, so new ♡ / "Not interested" taps show up
@@ -23,15 +31,44 @@ export const refresh = mutation({
       .take(FEED_SIZE + 50);
     for (const item of old) await ctx.db.delete("feedItems", item._id);
 
-    const ranked = await rankForUser(ctx, userId, FEED_SIZE);
-    for (const [position, item] of ranked.entries()) {
-      await ctx.db.insert("feedItems", {
-        userId,
-        position,
-        productId: item.product._id,
-        reason: item.reason ?? undefined,
-        explore: item.explore,
-      });
+    const { taste, scored } = await scoreCatalog(ctx, userId);
+    // Premium members never get sponsored cards.
+    const sponsored = (await isPremium(ctx, userId))
+      ? []
+      : (await matchSponsored(ctx, taste, scored)).slice(0, FEED_SIZE / GROUP);
+    // A product placed as a sponsored card doesn't also appear unlabeled.
+    const sponsoredProducts = new Set(sponsored.map((m) => m.item.product._id));
+    const organic = rankScored(
+      scored.filter((item) => !sponsoredProducts.has(item.product._id)),
+      FEED_SIZE,
+    );
+
+    let o = 0;
+    let s = 0;
+    for (let position = 0; position < FEED_SIZE; position++) {
+      const adSlot = position % GROUP === SPONSORED_SLOT && s < sponsored.length;
+      if (adSlot) {
+        const { listing, item } = sponsored[s++];
+        await ctx.db.insert("feedItems", {
+          userId,
+          position,
+          productId: item.product._id,
+          reason: item.reason ?? undefined,
+          explore: false,
+          sponsoredId: listing._id,
+        });
+      } else if (o < organic.length) {
+        const item = organic[o++];
+        await ctx.db.insert("feedItems", {
+          userId,
+          position,
+          productId: item.product._id,
+          reason: item.reason ?? undefined,
+          explore: item.explore,
+        });
+      } else {
+        break; // out of products
+      }
     }
   },
 });
@@ -58,10 +95,18 @@ async function toCard(
   ctx: QueryCtx,
   userId: Id<"users">,
   productId: Id<"products">,
-  item: { reason?: string; explore: boolean },
+  item: { reason?: string; explore: boolean; sponsoredId?: Id<"sponsoredListings"> },
 ) {
   const product = await ctx.db.get("products", productId);
   if (product === null) return null;
+  // A sponsored card carries the brand for its "Sponsored" label. If the
+  // listing was paused since the refresh, the card is dropped.
+  let listing = null;
+  if (item.sponsoredId) {
+    const sponsored = await ctx.db.get("sponsoredListings", item.sponsoredId);
+    if (sponsored === null || sponsored.status !== "active") return null;
+    listing = { kind: "sponsored" as const, id: sponsored._id as string, label: sponsored.brandName };
+  }
   const [best, reaction] = await Promise.all([
     // Cheapest store first, thanks to the index order.
     ctx.db
@@ -83,5 +128,6 @@ async function toCard(
     reason: item.reason ?? null,
     explore: item.explore,
     reaction: reaction?.kind ?? null,
+    listing,
   };
 }

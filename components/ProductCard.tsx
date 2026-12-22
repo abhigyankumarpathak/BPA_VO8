@@ -2,7 +2,7 @@
 
 import { useMutation } from "convex/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ProductImage } from "@/components/ProductImage";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -20,7 +20,14 @@ export type CardData = {
   reason: string | null; // the quality behind "Because you like …"
   explore: boolean;
   reaction: Reaction;
+  // Set on paid cards: a brand's "Sponsored" card (label = brand name) or a
+  // Local Picks card (label = the shop's neighborhood).
+  listing?: { kind: "sponsored" | "local"; id: string; label: string } | null;
 };
+
+// Paid cards whose view was already counted on this page load, so scrolling
+// past one twice still counts once.
+const counted = new Set<string>();
 
 export function productHref(productId: string) {
   return `/product/?id=${productId}`; // trailing slash: the static page lives at /product/
@@ -36,6 +43,34 @@ export function ProductCard({ card }: { card: CardData }) {
   const [pending, setPending] = useState<Reaction | undefined>(undefined);
   const reaction = pending !== undefined ? pending : card.reaction;
   const href = productHref(card.productId);
+
+  // Paid cards: count a view when at least half the card is on screen, and a
+  // click when it's opened. Only totals are stored (convex/listings.ts).
+  const recordView = useMutation(api.listings.recordView);
+  const recordClick = useMutation(api.listings.recordClick);
+  const listingKind = card.listing?.kind;
+  const listingId = card.listing?.id;
+  const cardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!listingKind || !listingId || !el) return;
+    const key = `${listingKind}:${listingId}`;
+    if (counted.has(key)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries[0].isIntersecting || counted.has(key)) return;
+        counted.add(key);
+        observer.disconnect();
+        void recordView({ kind: listingKind, id: listingId });
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [listingKind, listingId, recordView]);
+  const onOpen = () => {
+    if (listingKind && listingId) void recordClick({ kind: listingKind, id: listingId });
+  };
 
   async function react(next: Reaction) {
     setPending(next);
@@ -61,12 +96,19 @@ export function ProductCard({ card }: { card: CardData }) {
   }
 
   const saved = reaction === "save";
+  const listing = card.listing;
   return (
-    <article className="flex flex-col gap-2">
+    <article ref={cardRef} className="flex flex-col gap-2">
       <div className="relative">
-        <Link href={href} tabIndex={-1}>
+        <Link href={href} tabIndex={-1} onClick={onOpen}>
           <ProductImage product={card} />
         </Link>
+        {/* Paid cards are always labeled (CLAUDE.md rules). */}
+        {listing && (
+          <span className="absolute left-2 top-2 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-white">
+            {listing.kind === "sponsored" ? "Sponsored" : "Local Pick"}
+          </span>
+        )}
         <button
           type="button"
           aria-pressed={saved}
@@ -77,16 +119,25 @@ export function ProductCard({ card }: { card: CardData }) {
           <span className={saved ? "text-rose-600" : ""}>{saved ? "♥" : "♡"}</span>
         </button>
       </div>
-      <Link href={href} className="line-clamp-2 font-medium leading-snug hover:underline">
+      <Link href={href} onClick={onOpen} className="line-clamp-2 font-medium leading-snug hover:underline">
         {card.name}
       </Link>
       <p className="text-sm text-zinc-600 dark:text-zinc-400">
         <span className="font-semibold text-foreground">{formatPrice(card.bestPriceCents)}</span>
         {card.bestStore && ` at ${card.bestStore}`}
       </p>
-      {/* Why this card is here: the model's top reason, or an exploration pick. */}
+      {/* Why this card is here: who paid for it, the model's top reason, or
+          an exploration pick. */}
       <p className="text-xs text-zinc-500">
-        {card.explore ? "Something new to try" : card.reason ? `Because you like ${card.reason}` : null}
+        {listing?.kind === "sponsored"
+          ? `Sponsored by ${listing.label}`
+          : listing?.kind === "local"
+            ? `Wilmington shop · ${listing.label}`
+            : card.explore
+              ? "Something new to try"
+              : card.reason
+                ? `Because you like ${card.reason}`
+                : null}
       </p>
       <button
         type="button"

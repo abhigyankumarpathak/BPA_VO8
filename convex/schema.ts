@@ -60,7 +60,10 @@ export default defineSchema({
     status: v.union(v.literal("active"), v.literal("canceled")),
     // Premium lasts until this time; renewal pushes it forward a month.
     currentPeriodEnd: v.number(),
-  }).index("by_userId", ["userId"]),
+  })
+    .index("by_userId", ["userId"])
+    // Counting active Premium members for the admin page.
+    .index("by_status", ["status"]),
 
   // ---------- Taste ----------
 
@@ -114,6 +117,8 @@ export default defineSchema({
     productId: v.id("products"),
     reason: v.optional(v.string()), // the quality behind "Because you like …"
     explore: v.boolean(), // a less-certain pick, to keep learning
+    // Set when this slot is a paid "Sponsored" card (max 1 in every 10).
+    sponsoredId: v.optional(v.id("sponsoredListings")),
   }).index("by_userId_and_position", ["userId", "position"]),
 
   // ---------- Catalog ----------
