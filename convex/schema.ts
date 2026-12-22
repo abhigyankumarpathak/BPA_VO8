@@ -91,6 +91,12 @@ export default defineSchema({
       v.literal("swipeRight"),
       v.literal("swipeLeft"),
     ),
+    // Exactly how this tap changed the taste vector, so undoing it can take
+    // that change back out (see convex/lib/taste.ts). Missing if the user
+    // hadn't taken the quiz yet.
+    change: v.optional(
+      v.object({ tagScores: v.record(v.string(), v.number()), bias: v.number() }),
+    ),
   })
     // Has this user already reacted to this product?
     .index("by_userId_and_productId", ["userId", "productId"])
@@ -98,6 +104,17 @@ export default defineSchema({
     .index("by_userId_and_kind", ["userId", "kind"])
     // Aggregate counts for brands (never who did it).
     .index("by_productId_and_kind", ["productId", "kind"]),
+
+  // A user's feed, ranked by the taste model when they open it (feed.refresh)
+  // and then read 20 at a time. Storing the order keeps cards from jumping
+  // around while the user taps ♡ / "Not interested".
+  feedItems: defineTable({
+    userId: v.id("users"),
+    position: v.number(), // 0 = top of the feed
+    productId: v.id("products"),
+    reason: v.optional(v.string()), // the quality behind "Because you like …"
+    explore: v.boolean(), // a less-certain pick, to keep learning
+  }).index("by_userId_and_position", ["userId", "position"]),
 
   // ---------- Catalog ----------
 

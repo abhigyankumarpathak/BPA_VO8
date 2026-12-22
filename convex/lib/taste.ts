@@ -133,6 +133,30 @@ function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }
 
+// ---------- Undo ----------
+
+// What one learning step changed (after − before). Saved with each tap so
+// un-♡ or "Undo" can take exactly that change back out.
+export function difference(after: Taste, before: Taste): Taste {
+  const tagScores: Vector = {};
+  for (const quality of QUALITIES) {
+    const d = (after.tagScores[quality] ?? 0) - (before.tagScores[quality] ?? 0);
+    if (Math.abs(d) > 1e-6) tagScores[quality] = round(d);
+  }
+  return { tagScores, bias: round(after.bias - before.bias) };
+}
+
+// Take a saved change back out of the taste vector.
+export function subtract(taste: Taste, change: Taste): Taste {
+  const tagScores: Vector = {};
+  for (const quality of QUALITIES) {
+    const value = (taste.tagScores[quality] ?? 0) - (change.tagScores[quality] ?? 0);
+    const clamped = Math.max(-MAX_WEIGHT, Math.min(MAX_WEIGHT, value));
+    if (Math.abs(clamped) > 1e-6) tagScores[quality] = round(clamped);
+  }
+  return { tagScores, bias: round(taste.bias - change.bias) };
+}
+
 // ---------- Starting point from the quiz ----------
 
 // Each quality picked in the quiz starts at +1 (a mild "likes this").

@@ -9,9 +9,11 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as feed from "../feed.js";
 import type * as lib_age from "../lib/age.js";
 import type * as lib_taste from "../lib/taste.js";
 import type * as parentApprovals from "../parentApprovals.js";
+import type * as products from "../products.js";
 import type * as seed from "../seed.js";
 import type * as taste from "../taste.js";
 import type * as users from "../users.js";
@@ -24,9 +26,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  feed: typeof feed;
   "lib/age": typeof lib_age;
   "lib/taste": typeof lib_taste;
   parentApprovals: typeof parentApprovals;
+  products: typeof products;
   seed: typeof seed;
   taste: typeof taste;
   users: typeof users;
