@@ -1,0 +1,23 @@
+# Render Blueprint: tells Render how to build and run the Wishly website.
+# Every push to `main` redeploys the site.
+services:
+  - type: web
+    name: wishly
+    runtime: node
+    plan: free # sleeps after 15 min idle; switch to "starter" before the presentation
+    region: virginia # closest to Wilmington, DE
+    branch: main
+    autoDeployTrigger: commit
+    # 1. Install packages.
+    # 2. `convex deploy` pushes our Convex functions and schema to the
+    #    production deployment, then runs `npm run build` with
+    #    NEXT_PUBLIC_CONVEX_URL set to that deployment's URL.
+    buildCommand: npm install && npx convex deploy --cmd 'npm run build'
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Production deploy key from the Convex dashboard. `sync: false` means
+      # Render asks for the value in its dashboard; it is never stored in git.
+      - key: CONVEX_DEPLOY_KEY
+        sync: false
