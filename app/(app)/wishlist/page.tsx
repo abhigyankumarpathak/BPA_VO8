@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { ProductImage } from "@/components/ProductImage";
 import { formatPrice } from "@/lib/format";
 import { bestPrice, DEMO_WISHLIST, getProduct } from "@/lib/placeholder-data";
@@ -30,13 +29,12 @@ export default function Wishlist() {
           const price = bestPrice(product);
           return (
             <li key={product.id} className="flex items-center gap-4 py-4">
-              <Link href={`/product/${product.id}`} className="w-16 shrink-0">
+              {/* TODO: Stage 7 — link to the real product page. */}
+              <div className="w-16 shrink-0">
                 <ProductImage product={product} size="thumb" />
-              </Link>
+              </div>
               <div className="min-w-0 flex-1">
-                <Link href={`/product/${product.id}`} className="font-medium hover:underline">
-                  {product.name}
-                </Link>
+                <p className="font-medium">{product.name}</p>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
                   {formatPrice(price.priceCents)} at {price.storeName}
                 </p>
