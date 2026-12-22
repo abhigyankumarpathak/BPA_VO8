@@ -9,7 +9,7 @@ export default function Swipe() {
       <div>
         <h1 className="heading text-3xl">Refine your taste</h1>
         <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-          Quick yes or no on a few items. Your feed updates as you go.
+          Twenty quick yes-or-no picks on things Wishly isn&rsquo;t sure about yet. Every swipe updates your feed.
         </p>
       </div>
       <SwipeDeck />

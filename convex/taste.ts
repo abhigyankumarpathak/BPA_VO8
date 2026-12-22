@@ -83,12 +83,16 @@ export const saveQuiz = mutation({
 // products, so scoring all of them is fine. With a real catalog we'd use a
 // Convex vector index to fetch the closest products instead.
 const CATALOG_SCAN_LIMIT = 500;
+// Category of Local Picks products (convex/seedData.ts).
+export const LOCAL_CATEGORY = "Local";
 // Every 10th card is a less-certain pick, so the feed keeps exploring.
 const EXPLORE_EVERY = 10;
 
-// Rank products for a user, best first, skipping anything they already
-// reacted to. Used by the feed (feed.refresh) and the recommend query.
-export async function rankForUser(ctx: QueryCtx, userId: Id<"users">, limit: number) {
+// Score every catalog product for a user with the taste model, skipping
+// anything they already reacted to. Shared by the feed ranking below and the
+// swipe deck (convex/swipe.ts). Local Picks products are left out: they only
+// appear in their own labeled row (convex/localPicks.ts).
+export async function scoreCatalog(ctx: QueryCtx, userId: Id<"users">) {
   const profile = await getProfile(ctx, userId);
   // Before the quiz everyone gets the same neutral taste.
   const taste: Taste = profile ?? { tagScores: {}, bias: 0 };
@@ -102,7 +106,7 @@ export async function rankForUser(ctx: QueryCtx, userId: Id<"users">, limit: num
 
   const products = await ctx.db.query("products").take(CATALOG_SCAN_LIMIT);
   const scored = products
-    .filter((p) => !reacted.has(p._id))
+    .filter((p) => !reacted.has(p._id) && p.category !== LOCAL_CATEGORY)
     .map((p) => {
       const vector = productVector(p);
       const z = logit(taste, vector);
@@ -115,13 +119,26 @@ export async function rankForUser(ctx: QueryCtx, userId: Id<"users">, limit: num
         reason: topReason(taste, vector),
       };
     });
+  return { profile, taste, scored };
+}
+export type Scored = Awaited<ReturnType<typeof scoreCatalog>>["scored"][number];
+
+// How unsure the model is about a product: 0 = a coin flip (most to learn),
+// higher = surer. Over-budget products count as much surer, so they come last.
+export function doubt(item: Scored) {
+  return Math.abs(item.chance - 0.5) + (item.tooPricey ? 1 : 0);
+}
+
+// Rank products for a user, best first, skipping anything they already
+// reacted to. Used by the feed (feed.refresh) and the recommend query.
+export async function rankForUser(ctx: QueryCtx, userId: Id<"users">, limit: number) {
+  const { scored } = await scoreCatalog(ctx, userId);
 
   // Main list: highest predicted chance first (ties broken by name so the
   // order is stable).
   const ranked = [...scored].sort((a, b) => b.rank - a.rank || a.product.name.localeCompare(b.product.name));
   // Exploration list: the products the model is least sure about (chance
   // closest to 50%), in-budget ones first.
-  const doubt = (item: (typeof scored)[number]) => Math.abs(item.chance - 0.5) + (item.tooPricey ? 1 : 0);
   const uncertain = [...scored].sort((a, b) => doubt(a) - doubt(b));
 
   // Fill the list: every 10th slot takes the next uncertain product, every

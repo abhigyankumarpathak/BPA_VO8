@@ -16,6 +16,7 @@ import type * as parentApprovals from "../parentApprovals.js";
 import type * as products from "../products.js";
 import type * as seed from "../seed.js";
 import type * as seedData from "../seedData.js";
+import type * as swipe from "../swipe.js";
 import type * as taste from "../taste.js";
 import type * as users from "../users.js";
 
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   products: typeof products;
   seed: typeof seed;
   seedData: typeof seedData;
+  swipe: typeof swipe;
   taste: typeof taste;
   users: typeof users;
 }>;
