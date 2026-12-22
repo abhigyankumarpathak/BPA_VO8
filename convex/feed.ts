@@ -77,6 +77,7 @@ async function toCard(
     productId,
     name: product.name,
     category: product.category,
+    emoji: product.emoji ?? null,
     bestPriceCents: product.bestPriceCents,
     bestStore: best?.storeName ?? null,
     reason: item.reason ?? null,

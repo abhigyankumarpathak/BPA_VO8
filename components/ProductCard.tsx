@@ -14,6 +14,7 @@ export type CardData = {
   productId: Id<"products">;
   name: string;
   category: string;
+  emoji: string | null;
   bestPriceCents: number;
   bestStore: string | null;
   reason: string | null; // the quality behind "Because you like …"

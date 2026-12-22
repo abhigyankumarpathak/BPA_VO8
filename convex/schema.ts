@@ -118,18 +118,24 @@ export default defineSchema({
 
   // ---------- Catalog ----------
 
-  // Placeholder products until affiliate programs approve us.
+  // Made-up placeholder products for the BPA demo (convex/seedData.ts).
   products: defineTable({
     name: v.string(),
     description: v.string(),
     category: v.string(),
-    // Taste tags matched against tasteProfiles, e.g. ["cozy", "home"].
+    // Taste tags matched against tasteProfiles, strongest first, e.g. ["cozy", "home"].
     tags: v.array(v.string()),
+    // The product's taste vector: each quality's strength from 0 to 1,
+    // e.g. { cozy: 1, home: 0.8 }. Optional so older rows still load.
+    qualities: v.optional(v.record(v.string(), v.number())),
+    // Stands in for a product photo (shown on a colored tile).
+    emoji: v.optional(v.string()),
     imageUrl: v.optional(v.string()),
     // Lowest price across all stores, copied here so feed cards don't have to
     // look up every store. Whoever writes storePrices must keep it in sync.
     bestPriceCents: v.number(),
   })
+    .index("by_name", ["name"]) // lets the seed update products in place
     .index("by_category", ["category"])
     .index("by_category_and_bestPriceCents", ["category", "bestPriceCents"]),
 

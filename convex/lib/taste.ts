@@ -13,7 +13,7 @@
 export const QUALITIES = [
   "cozy", "minimalist", "streetwear", "sporty", "artsy", "techie",
   "gaming", "music", "reading", "cooking", "outdoorsy", "travel",
-  "wellness", "home", "jewelry", "games",
+  "wellness", "home", "jewelry", "games", "beauty", "pets",
 ] as const;
 export type Quality = (typeof QUALITIES)[number];
 export type Vector = Partial<Record<Quality, number>>;
@@ -39,6 +39,8 @@ export const HOBBY_OPTIONS = [
   { id: "wellness", label: "Fitness & wellness" },
   { id: "home", label: "Decorating" },
   { id: "jewelry", label: "Jewelry & accessories" },
+  { id: "beauty", label: "Beauty & skincare" },
+  { id: "pets", label: "Pets" },
 ] as const satisfies readonly { id: Quality; label: string }[];
 
 export const BUDGET_OPTIONS = [
@@ -54,12 +56,21 @@ export function isQuality(value: string): value is Quality {
 
 // ---------- Product vectors ----------
 
-// A product's first tag is its main quality; later tags are weaker.
+// Seed products list their qualities with strengths from 0 to 1
+// (convex/seedData.ts), e.g. { cozy: 1, home: 0.8 }. That is the vector.
+// Products without strengths fall back to their tag order: the first tag is
+// the main quality and later tags are weaker.
 const TAG_STRENGTHS = [1.0, 0.7, 0.5];
 
-export function productVector(tags: string[]): Vector {
+export function productVector(product: { tags: string[]; qualities?: Record<string, number> }): Vector {
   const vector: Vector = {};
-  tags.filter(isQuality).forEach((tag, i) => {
+  if (product.qualities) {
+    for (const [quality, strength] of Object.entries(product.qualities)) {
+      if (isQuality(quality)) vector[quality] = Math.max(0, Math.min(1, strength));
+    }
+    return vector;
+  }
+  product.tags.filter(isQuality).forEach((tag, i) => {
     vector[tag] = TAG_STRENGTHS[Math.min(i, TAG_STRENGTHS.length - 1)];
   });
   return vector;

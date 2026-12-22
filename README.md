@@ -28,7 +28,7 @@ Users must be 13 or older. Users under 18 need a parent's approval.
 ```bash
 npm install
 npx convex dev          # first run: pick team abhigyan-pathak, project bpa-vo8
-npx convex run seed:run # in a second terminal, once: adds placeholder products
+npx convex run seed:run # in a second terminal: loads the 300 placeholder products (safe to re-run)
 npm run dev             # then open http://localhost:3000
 ```
 

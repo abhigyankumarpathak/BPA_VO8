@@ -15,6 +15,7 @@ import type * as lib_taste from "../lib/taste.js";
 import type * as parentApprovals from "../parentApprovals.js";
 import type * as products from "../products.js";
 import type * as seed from "../seed.js";
+import type * as seedData from "../seedData.js";
 import type * as taste from "../taste.js";
 import type * as users from "../users.js";
 
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   parentApprovals: typeof parentApprovals;
   products: typeof products;
   seed: typeof seed;
+  seedData: typeof seedData;
   taste: typeof taste;
   users: typeof users;
 }>;

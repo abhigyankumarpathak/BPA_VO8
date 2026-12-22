@@ -79,7 +79,7 @@ export const saveQuiz = mutation({
   },
 });
 
-// How many catalog products a ranking reads. Our seed catalog is ~50
+// How many catalog products a ranking reads. Our seed catalog is 300
 // products, so scoring all of them is fine. With a real catalog we'd use a
 // Convex vector index to fetch the closest products instead.
 const CATALOG_SCAN_LIMIT = 500;
@@ -104,7 +104,7 @@ export async function rankForUser(ctx: QueryCtx, userId: Id<"users">, limit: num
   const scored = products
     .filter((p) => !reacted.has(p._id))
     .map((p) => {
-      const vector = productVector(p.tags);
+      const vector = productVector(p);
       const z = logit(taste, vector);
       const tooPricey = profile !== null && overBudget(profile.budget, p.bestPriceCents);
       return {
@@ -151,6 +151,7 @@ export const recommend = query({
       productId: product._id,
       name: product.name,
       category: product.category,
+      emoji: product.emoji ?? null,
       bestPriceCents: product.bestPriceCents,
       chance: Math.round(chance * 100) / 100,
       reason,
@@ -207,7 +208,7 @@ export const recordSignal = mutation({
     const profile = await getProfile(ctx, userId);
     if (profile !== null) {
       const { liked, weight } = LABELS[kind];
-      const updated = learn(profile, productVector(product.tags), liked, weight);
+      const updated = learn(profile, productVector(product), liked, weight);
       change = difference(updated, profile);
       await ctx.db.patch("tasteProfiles", profile._id, updated);
     }

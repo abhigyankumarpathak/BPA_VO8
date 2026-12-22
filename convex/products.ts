@@ -24,6 +24,7 @@ export const get = query({
       name: product.name,
       description: product.description,
       category: product.category,
+      emoji: product.emoji ?? null,
       tags: product.tags,
       prices: prices.map((p) => ({ storeName: p.storeName, priceCents: p.priceCents, url: p.url })),
     };
