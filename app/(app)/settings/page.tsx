@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AccountActions, AccountDetails } from "./AccountDetails";
+import { YourTaste } from "./YourTaste";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -8,6 +9,10 @@ export default function Settings() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
       <h1 className="heading text-3xl">Settings</h1>
+
+      <Section title="Your taste">
+        <YourTaste />
+      </Section>
 
       <Section title="Notifications">
         <Toggle label="Price-drop alerts" hint="Email me when something I'm watching gets cheaper." />
