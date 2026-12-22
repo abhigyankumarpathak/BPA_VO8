@@ -15,21 +15,30 @@ import { v } from "convex/values";
 export default defineSchema({
   // ---------- Accounts ----------
 
-  // One row per Wishly account. No email here: Convex Auth stores the
-  // sign-in email and is the one source of truth for it (Stage 3).
+  // One row per Wishly account. The username and password live in Convex
+  // Auth's own tables, which are the one source of truth for them.
   users: defineTable({
-    name: v.string(),
+    // Filled in by users.completeProfile right after sign-up.
+    name: v.optional(v.string()),
     // "YYYY-MM-DD". Used for the 13+ age check, parent approval for under-18s,
     // and the owner's birthday reminder.
-    birthDate: v.string(),
-    // Under-18 accounts stay "pendingParentApproval" until a parent approves.
-    status: v.union(v.literal("pendingParentApproval"), v.literal("active")),
-    // Admins manage Local Picks and sponsored listings.
+    birthDate: v.optional(v.string()),
+    // needsProfile → (under 18) pendingParentApproval → active or parentDenied.
+    // Only "active" accounts can use the app.
+    status: v.union(
+      v.literal("needsProfile"),
+      v.literal("pendingParentApproval"),
+      v.literal("parentDenied"),
+      v.literal("active"),
+    ),
+    // Admins manage Local Picks and sponsored listings. Set by hand in the
+    // Convex dashboard.
     isAdmin: v.optional(v.boolean()),
   }),
 
-  // A parent-approval request for an under-18 user. The parent gets an email
-  // link containing `token`; opening it approves or denies the account.
+  // A parent-approval request for an under-18 user. The parent opens a link
+  // containing `token` to approve or deny the account. For now the link is
+  // shown on screen; later it's emailed to parentEmail.
   parentApprovals: defineTable({
     userId: v.id("users"),
     parentEmail: v.string(),

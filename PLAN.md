@@ -32,6 +32,7 @@ Build every page and navigation link with simple placeholder content, so the who
 ## Stage 3 — Accounts
 - Real sign up / log in with Convex Auth (email + password).
 - Age check: under 13 blocked; 13–17 sends a parent-approval email, and the account stays locked until it's approved.
+- Decision (Dec 2026): no email yet (sending needs Resend + a domain we own). For now accounts use username + password, and the parent-approval link is shown on the teen's screen instead of emailed. Switch to email + password and emailed approval links once we have a domain.
 
 ## Stage 4 — Taste quiz and recommendations
 - Real quiz questions → tags saved to the taste profile.

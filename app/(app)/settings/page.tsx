@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { AccountActions, AccountDetails } from "./AccountDetails";
 
 export const metadata: Metadata = { title: "Settings" };
 
-// TODO: Stage 3 — real account details. Stage 9 — save notification choices.
+// TODO: Stage 9 — save notification choices.
 export default function Settings() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
@@ -15,10 +15,7 @@ export default function Settings() {
       </Section>
 
       <Section title="Account">
-        <Row label="Name" value="Alex" />
-        <Row label="Email" value="alex@example.com" />
-        <Row label="Birthday" value="March 14" />
-        <Row label="Plan" value={<Link href="/premium" className="font-medium text-rose-600 hover:underline">Free · Upgrade</Link>} />
+        <AccountDetails />
       </Section>
 
       <Section title="Privacy">
@@ -28,15 +25,7 @@ export default function Settings() {
         </p>
       </Section>
 
-      <div className="flex flex-wrap gap-3">
-        <Link href="/" className="btn-secondary">
-          Log out
-        </Link>
-        {/* TODO: Stage 3 — only show this to admins (users.isAdmin). */}
-        <Link href="/admin" className="btn-secondary">
-          Admin
-        </Link>
-      </div>
+      <AccountActions />
     </div>
   );
 }
@@ -61,14 +50,5 @@ function Toggle({ label, hint }: { label: string; hint: string }) {
         <span className="block text-sm text-zinc-500">{hint}</span>
       </span>
     </label>
-  );
-}
-
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <span className="text-zinc-500">{label}</span>
-      <span>{value}</span>
-    </div>
   );
 }

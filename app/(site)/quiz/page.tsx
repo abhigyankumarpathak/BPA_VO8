@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AccountGate } from "@/components/AccountGate";
 import { QuizForm } from "./QuizForm";
 
 export const metadata: Metadata = { title: "Taste quiz" };
@@ -12,7 +13,10 @@ export default function Quiz() {
           Pick as many as you like. You can change these any time.
         </p>
       </div>
-      <QuizForm />
+      {/* Only for signed-in, active accounts. */}
+      <AccountGate>
+        <QuizForm />
+      </AccountGate>
     </div>
   );
 }

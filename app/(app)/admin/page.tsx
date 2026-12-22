@@ -1,33 +1,37 @@
 import type { Metadata } from "next";
+import { AccountGate } from "@/components/AccountGate";
 import { ADMIN_LOCAL_PICKS, ADMIN_SPONSORED } from "@/lib/placeholder-data";
 
 export const metadata: Metadata = { title: "Admin" };
 
 // Where the Wishly team manages paid listings.
-// TODO: Stage 8 — read/write localPicks and sponsoredListings in Convex,
-// and only let admins (users.isAdmin) open this page.
+// Only admins (users.isAdmin, set in the Convex dashboard) can open it.
+// TODO: Stage 8 — read/write localPicks and sponsoredListings in Convex, with
+// the same admin check inside those functions.
 export default function Admin() {
   return (
-    <div className="flex flex-col gap-10">
-      <div>
-        <h1 className="heading text-3xl">Admin</h1>
-        <p className="mt-1 text-zinc-600 dark:text-zinc-400">
-          Paid listings. Numbers are totals only: brands and shops never see
-          who viewed or clicked.
-        </p>
-      </div>
+    <AccountGate adminOnly>
+      <div className="flex flex-col gap-10">
+        <div>
+          <h1 className="heading text-3xl">Admin</h1>
+          <p className="mt-1 text-zinc-600 dark:text-zinc-400">
+            Paid listings. Numbers are totals only: brands and shops never see
+            who viewed or clicked.
+          </p>
+        </div>
 
-      <ListingTable
-        title="Local Picks"
-        columns={["Shop", "Product", "Status", "Views", "Clicks"]}
-        rows={ADMIN_LOCAL_PICKS.map((r) => [r.shopName, r.product, r.status, r.impressions, r.clicks])}
-      />
-      <ListingTable
-        title="Sponsored"
-        columns={["Brand", "Product", "Targets", "Status", "Views", "Clicks"]}
-        rows={ADMIN_SPONSORED.map((r) => [r.brandName, r.product, r.targetTags.join(", "), r.status, r.impressions, r.clicks])}
-      />
-    </div>
+        <ListingTable
+          title="Local Picks"
+          columns={["Shop", "Product", "Status", "Views", "Clicks"]}
+          rows={ADMIN_LOCAL_PICKS.map((r) => [r.shopName, r.product, r.status, r.impressions, r.clicks])}
+        />
+        <ListingTable
+          title="Sponsored"
+          columns={["Brand", "Product", "Targets", "Status", "Views", "Clicks"]}
+          rows={ADMIN_SPONSORED.map((r) => [r.brandName, r.product, r.targetTags.join(", "), r.status, r.impressions, r.clicks])}
+        />
+      </div>
+    </AccountGate>
   );
 }
 
