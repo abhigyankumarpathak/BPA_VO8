@@ -3,7 +3,8 @@ import { ConvexClientProvider } from "./ConvexClientProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Wishly",
+  // Pages set their own title, shown as e.g. "Wishlist · Wishly".
+  title: { default: "Wishly", template: "%s · Wishly" },
   description:
     "Product picks that learn what you like, plus a wishlist you can share for gift-giving.",
 };

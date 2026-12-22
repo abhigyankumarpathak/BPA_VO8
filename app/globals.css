@@ -27,3 +27,55 @@ body {
   font-family: var(--font-sans);
   line-height: 1.5;
 }
+
+:focus-visible {
+  outline: 2px solid var(--color-rose-500);
+  outline-offset: 2px;
+}
+
+/* Buttons shrink slightly the instant they're pressed, not on release, so the
+   tap feels direct (SKILL.md §1). Reduced-motion users get no movement. */
+@utility pressable {
+  transition: transform 100ms ease-out;
+  &:active {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:active {
+      transform: none;
+    }
+  }
+}
+
+/* Translucent "glass" for the sticky header: content scrolls underneath it
+   instead of it taking a solid strip (SKILL.md §12). Falls back to solid when
+   the user asks for less transparency (SKILL.md §14). */
+@utility glass {
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+  backdrop-filter: blur(20px) saturate(180%);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--background);
+    backdrop-filter: none;
+  }
+}
+
+/* Shared button looks, so every page's buttons match. */
+@layer components {
+  .btn-primary {
+    @apply pressable inline-flex items-center justify-center gap-2 rounded-full bg-rose-600 px-5 py-2.5 font-medium text-white hover:bg-rose-700 disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply pressable inline-flex items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 py-2.5 font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900;
+  }
+  .input {
+    @apply w-full rounded-xl border border-zinc-300 bg-transparent px-3.5 py-2.5 dark:border-zinc-700;
+  }
+  .label {
+    @apply text-sm font-medium;
+  }
+  /* Large headings: tight line spacing and slightly tighter letters (SKILL.md §15). */
+  .heading {
+    @apply font-semibold leading-tight tracking-[-0.02em];
+  }
+}
