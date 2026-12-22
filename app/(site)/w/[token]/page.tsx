@@ -12,8 +12,11 @@ export const metadata: Metadata = { title: "Shared wishlist" };
 // TODO: Stage 7 — look the token up in shareLinks; "Mark as bought" writes
 // to boughtMarks, which the wishlist owner never sees.
 
-// Build the demo link's page ahead of time (needed for routes with a
-// [token] in the URL; see node_modules/next/dist/docs, Dynamic Segments).
+// The static site only has pages built ahead of time, so the demo link is
+// built here; any other token shows the 404 page.
+// TODO: Stage 7 — real share tokens are created at runtime, so this page
+// will need to read the token in the browser instead.
+export const dynamicParams = false;
 export function generateStaticParams() {
   return [{ token: DEMO_WISHLIST.token }];
 }

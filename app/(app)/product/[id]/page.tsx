@@ -8,8 +8,9 @@ import { bestPrice, getProduct, PRODUCTS } from "@/lib/placeholder-data";
 
 // TODO: Stage 5 — load the product and its storePrices from Convex.
 
-// Build every placeholder product's page ahead of time (needed for routes
-// with an [id] in the URL; see node_modules/next/dist/docs, Dynamic Segments).
+// The static site only has pages built ahead of time, so list every
+// placeholder product here; any other id shows the 404 page.
+export const dynamicParams = false;
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ id: p.id }));
 }

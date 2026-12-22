@@ -1,19 +1,21 @@
-# Render Blueprint: tells Render how to build and run the Wishly website.
-# Every push to `main` redeploys the site.
+# Render Blueprint: tells Render how to build and host the Wishly website.
+# It's a static site: plain files served from Render's CDN, so it never spins
+# down and is free. Live data comes from Convex in the browser.
+# Every push to `main` rebuilds the site.
 services:
   - type: web
+    runtime: static
     name: wishly
-    runtime: node
-    plan: free # sleeps after 15 min idle; switch to "starter" before the presentation
-    region: virginia # closest to Wilmington, DE
     branch: main
     autoDeployTrigger: commit
     # 1. Install packages.
     # 2. `convex deploy` pushes our Convex functions and schema to the
     #    production deployment, then runs `npm run build` with
     #    NEXT_PUBLIC_CONVEX_URL set to that deployment's URL.
+    # 3. `next build` writes the finished site to `out/` (output: "export"
+    #    in next.config.ts).
     buildCommand: npm install && npx convex deploy --cmd 'npm run build'
-    startCommand: npm start
+    staticPublishPath: ./out
     envVars:
       - key: NODE_VERSION
         value: "22"
