@@ -111,9 +111,9 @@ export async function requireActiveUser(ctx: QueryCtx) {
   return userId;
 }
 
-// 32 random hex characters: the secret in the parent-approval link.
-// Convex provides the browser's `crypto` inside functions.
-function randomToken(): string {
+// 32 random hex characters: the secret in parent-approval and wishlist share
+// links. Convex provides the browser's `crypto` inside functions.
+export function randomToken(): string {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");

@@ -18,6 +18,7 @@ import {
   type Taste,
 } from "./lib/taste";
 import { requireActiveUser } from "./users";
+import { addToWishlist, removeFromWishlist } from "./wishlists";
 
 const budgetValidator = v.union(v.literal("low"), v.literal("medium"), v.literal("high"));
 
@@ -232,6 +233,10 @@ export const recordSignal = mutation({
 
     if (existing) await ctx.db.replace("interactions", existing._id, { userId, productId, kind, change });
     else await ctx.db.insert("interactions", { userId, productId, kind, change });
+
+    // A ♡ puts the product on the wishlist; any other reaction takes it off.
+    if (kind === "save") await addToWishlist(ctx, userId, productId);
+    else if (existing?.kind === "save") await removeFromWishlist(ctx, userId, productId);
   },
 });
 
@@ -245,6 +250,7 @@ export const undoSignal = mutation({
     if (existing === null) return;
     await unlearn(ctx, userId, existing);
     await ctx.db.delete("interactions", existing._id);
+    if (existing.kind === "save") await removeFromWishlist(ctx, userId, productId);
   },
 });
 

@@ -165,7 +165,9 @@ export default defineSchema({
   wishlists: defineTable({
     ownerId: v.id("users"),
     title: v.string(),
-    // Optional "YYYY-MM-DD" date of the occasion (birthday, holiday) for reminders.
+    // The occasion and its "YYYY-MM-DD" date (birthday, holiday), shown to
+    // gift givers and used for reminders.
+    occasion: v.optional(v.string()),
     eventDate: v.optional(v.string()),
   }).index("by_ownerId", ["ownerId"]),
 

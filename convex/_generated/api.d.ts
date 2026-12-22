@@ -19,6 +19,7 @@ import type * as seedData from "../seedData.js";
 import type * as swipe from "../swipe.js";
 import type * as taste from "../taste.js";
 import type * as users from "../users.js";
+import type * as wishlists from "../wishlists.js";
 
 import type {
   ApiFromModules,
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   swipe: typeof swipe;
   taste: typeof taste;
   users: typeof users;
+  wishlists: typeof wishlists;
 }>;
 
 /**
