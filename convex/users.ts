@@ -2,7 +2,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import { components } from "./_generated/api";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { ADULT_AGE, ageOn, MIN_AGE } from "./lib/age";
 
 // Called by Convex Auth when a new account signs up (see auth.ts). The
@@ -98,6 +98,18 @@ export const completeProfile = mutation({
     return { status: "pendingParentApproval" as const };
   },
 });
+
+// For functions only active accounts may use (not waiting for a parent).
+// Returns the user's id, or throws a message the page can show.
+export async function requireActiveUser(ctx: QueryCtx) {
+  const userId = await getAuthUserId(ctx);
+  if (userId === null) throw new ConvexError("Please log in first.");
+  const user = await ctx.db.get("users", userId);
+  if (user === null || user.status !== "active") {
+    throw new ConvexError("Your account isn't active yet.");
+  }
+  return userId;
+}
 
 // 32 random hex characters: the secret in the parent-approval link.
 // Convex provides the browser's `crypto` inside functions.

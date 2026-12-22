@@ -72,9 +72,12 @@ export default defineSchema({
     styles: v.array(v.string()),
     hobbies: v.array(v.string()),
     budget: v.union(v.literal("low"), v.literal("medium"), v.literal("high")),
-    // Learned score per product tag, e.g. { cozy: 3, sporty: -1 }.
-    // Positive = show more like this, negative = show less.
+    // The taste vector: a learned weight per quality, e.g. { cozy: 1.4,
+    // sporty: -0.6 }. Positive = show more like this, negative = show less.
+    // See convex/lib/taste.ts for the model.
     tagScores: v.record(v.string(), v.number()),
+    // The model's starting tilt toward "likes" or "dislikes" overall.
+    bias: v.number(),
   }).index("by_userId", ["userId"]),
 
   // Every ♡ save, "Not interested" and swipe. One table for all of them so the
