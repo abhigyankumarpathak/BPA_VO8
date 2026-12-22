@@ -1,0 +1,226 @@
+// The Wishly database: every table, its fields, and the indexes our queries use.
+//
+// Conventions:
+// - Money is stored as whole cents (1999 = $19.99) so math never hits
+//   floating-point rounding errors.
+// - Convex adds `_id` and `_creationTime` to every row automatically, so tables
+//   only get their own timestamp fields for times that differ from "created".
+// - Every lookup has an index (named by_<fields>). We never scan a whole table.
+// - Sign-in sessions are stored by the Convex Auth component in its own tables
+//   (added in Stage 3). It never reads or writes the `users` table below; it
+//   only keeps the `_id` our sign-up code creates there.
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export default defineSchema({
+  // ---------- Accounts ----------
+
+  // One row per Wishly account. No email here: Convex Auth stores the
+  // sign-in email and is the one source of truth for it (Stage 3).
+  users: defineTable({
+    name: v.string(),
+    // "YYYY-MM-DD". Used for the 13+ age check, parent approval for under-18s,
+    // and the owner's birthday reminder.
+    birthDate: v.string(),
+    // Under-18 accounts stay "pendingParentApproval" until a parent approves.
+    status: v.union(v.literal("pendingParentApproval"), v.literal("active")),
+    // Admins manage Local Picks and sponsored listings.
+    isAdmin: v.optional(v.boolean()),
+  }),
+
+  // A parent-approval request for an under-18 user. The parent gets an email
+  // link containing `token`; opening it approves or denies the account.
+  parentApprovals: defineTable({
+    userId: v.id("users"),
+    parentEmail: v.string(),
+    token: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("denied"),
+    ),
+    decidedAt: v.optional(v.number()),
+  })
+    .index("by_token", ["token"])
+    .index("by_userId", ["userId"]),
+
+  // Premium ($1.99/month, no sponsored items). One row per user who has ever
+  // subscribed; the demo uses a fake checkout.
+  subscriptions: defineTable({
+    userId: v.id("users"),
+    status: v.union(v.literal("active"), v.literal("canceled")),
+    // Premium lasts until this time; renewal pushes it forward a month.
+    currentPeriodEnd: v.number(),
+  }).index("by_userId", ["userId"]),
+
+  // ---------- Taste ----------
+
+  // What a user likes. Starts from the sign-up quiz and then changes with
+  // every save, "Not interested" and swipe.
+  tasteProfiles: defineTable({
+    userId: v.id("users"),
+    // Quiz answers, e.g. styles: ["cozy", "minimalist"], hobbies: ["gaming"].
+    styles: v.array(v.string()),
+    hobbies: v.array(v.string()),
+    budget: v.union(v.literal("low"), v.literal("medium"), v.literal("high")),
+    // Learned score per product tag, e.g. { cozy: 3, sporty: -1 }.
+    // Positive = show more like this, negative = show less.
+    tagScores: v.record(v.string(), v.number()),
+  }).index("by_userId", ["userId"]),
+
+  // Every ♡ save, "Not interested" and swipe. One table for all of them so the
+  // recommendation score can read a user's whole history in one query.
+  interactions: defineTable({
+    userId: v.id("users"),
+    productId: v.id("products"),
+    kind: v.union(
+      v.literal("save"),
+      v.literal("notInterested"),
+      v.literal("swipeRight"),
+      v.literal("swipeLeft"),
+    ),
+  })
+    // Has this user already reacted to this product?
+    .index("by_userId_and_productId", ["userId", "productId"])
+    // e.g. all of a user's saves.
+    .index("by_userId_and_kind", ["userId", "kind"])
+    // Aggregate counts for brands (never who did it).
+    .index("by_productId_and_kind", ["productId", "kind"]),
+
+  // ---------- Catalog ----------
+
+  // Placeholder products until affiliate programs approve us.
+  products: defineTable({
+    name: v.string(),
+    description: v.string(),
+    category: v.string(),
+    // Taste tags matched against tasteProfiles, e.g. ["cozy", "home"].
+    tags: v.array(v.string()),
+    imageUrl: v.optional(v.string()),
+    // Lowest price across all stores, copied here so feed cards don't have to
+    // look up every store. Whoever writes storePrices must keep it in sync.
+    bestPriceCents: v.number(),
+  })
+    .index("by_category", ["category"])
+    .index("by_category_and_bestPriceCents", ["category", "bestPriceCents"]),
+
+  // One row per (tag, product) pair. Convex can't index the items inside an
+  // array like products.tags, so "find products tagged cozy" (feed, sponsored
+  // matching) reads this table instead. Keep it in sync with products.tags.
+  productTags: defineTable({
+    tag: v.string(),
+    productId: v.id("products"),
+  })
+    .index("by_tag", ["tag"])
+    .index("by_productId", ["productId"]),
+
+  // One product's price at one store. The product page compares these.
+  storePrices: defineTable({
+    productId: v.id("products"),
+    storeName: v.string(),
+    priceCents: v.number(),
+    // Where "Buy" goes: an affiliate link once approved, a placeholder for now.
+    url: v.string(),
+  })
+    // Sorted by price, so the first row is the best price.
+    .index("by_productId_and_priceCents", ["productId", "priceCents"]),
+
+  // ---------- Wishlists and gifting ----------
+
+  wishlists: defineTable({
+    ownerId: v.id("users"),
+    title: v.string(),
+    // Optional "YYYY-MM-DD" date of the occasion (birthday, holiday) for reminders.
+    eventDate: v.optional(v.string()),
+  }).index("by_ownerId", ["ownerId"]),
+
+  wishlistItems: defineTable({
+    wishlistId: v.id("wishlists"),
+    productId: v.id("products"),
+    note: v.optional(v.string()),
+  })
+    .index("by_wishlistId", ["wishlistId"])
+    .index("by_wishlistId_and_productId", ["wishlistId", "productId"]),
+
+  // A wishlist is private until it has a share link. Anyone with the link's
+  // token can view it, no account needed. Revoking makes it private again.
+  shareLinks: defineTable({
+    wishlistId: v.id("wishlists"),
+    token: v.string(),
+    revokedAt: v.optional(v.number()),
+  })
+    .index("by_token", ["token"])
+    .index("by_wishlistId", ["wishlistId"]),
+
+  // A gift giver marked an item as bought. Owner-facing queries must never
+  // read this table, so the surprise stays a surprise.
+  boughtMarks: defineTable({
+    wishlistId: v.id("wishlists"),
+    wishlistItemId: v.id("wishlistItems"),
+    // Gift givers may not have an account, so they just type a name.
+    buyerName: v.string(),
+    buyerUserId: v.optional(v.id("users")),
+  })
+    .index("by_wishlistId", ["wishlistId"])
+    .index("by_wishlistItemId", ["wishlistItemId"]),
+
+  // ---------- Revenue ----------
+
+  // Paid placements from brands. Shown only to non-Premium users whose taste
+  // matches `targetTags`, always labeled "Sponsored", max 1 per 10 cards.
+  sponsoredListings: defineTable({
+    productId: v.id("products"),
+    brandName: v.string(),
+    targetTags: v.array(v.string()),
+    status: v.union(v.literal("active"), v.literal("paused")),
+    endsAt: v.optional(v.number()),
+    // Aggregate totals only; brands never see individual users.
+    impressions: v.number(),
+    clicks: v.number(),
+  })
+    .index("by_status", ["status"])
+    .index("by_productId", ["productId"]),
+
+  // Paid listings from Wilmington-area shops, shown in the labeled
+  // "Local Picks" row of the feed.
+  localPicks: defineTable({
+    productId: v.id("products"),
+    shopName: v.string(),
+    shopAddress: v.string(),
+    status: v.union(v.literal("active"), v.literal("paused")),
+    endsAt: v.optional(v.number()),
+    impressions: v.number(),
+    clicks: v.number(),
+  })
+    .index("by_status", ["status"])
+    .index("by_productId", ["productId"]),
+
+  // ---------- Retention ----------
+
+  // A birthday/holiday reminder email for someone a wishlist was shared with.
+  // A scheduled Convex function (Stage 9) sends the ones that are due.
+  reminders: defineTable({
+    wishlistId: v.id("wishlists"),
+    recipientEmail: v.string(),
+    occasion: v.string(), // e.g. "Birthday", "Christmas"
+    remindAt: v.number(), // when to send (ms since 1970)
+    status: v.union(v.literal("scheduled"), v.literal("sent")),
+  })
+    .index("by_wishlistId", ["wishlistId"])
+    // "Scheduled reminders whose time has come", oldest first.
+    .index("by_status_and_remindAt", ["status", "remindAt"]),
+
+  // "Tell me when this product drops in price."
+  priceAlerts: defineTable({
+    userId: v.id("users"),
+    productId: v.id("products"),
+    // The best price when the alert was set (or last fired); a lower price
+    // than this triggers the alert.
+    lastSeenPriceCents: v.number(),
+    lastNotifiedAt: v.optional(v.number()),
+  })
+    .index("by_userId", ["userId"])
+    // When a product's price changes, find everyone watching it.
+    .index("by_productId", ["productId"])
+    .index("by_userId_and_productId", ["userId", "productId"]),
+});
