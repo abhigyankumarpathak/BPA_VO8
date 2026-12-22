@@ -28,10 +28,12 @@ Users must be 13 or older. Users under 18 need a parent's approval.
 ```bash
 npm install
 npx convex dev          # first run: pick team abhigyan-pathak, project bpa-vo8
-npx convex run seed:run # in a second terminal: loads the 300 placeholder products (safe to re-run)
+npx convex run seed:run # in a second terminal: loads the 300 placeholder products, Local Picks and sponsored listings (safe to re-run)
 npm run dev             # then open http://localhost:3000
 ```
 
 `npx convex dev` writes `.env.local` with the Convex connection details. It is ignored by git, so never commit it.
 
 The build plan is in [PLAN.md](PLAN.md), and the project rules are in [CLAUDE.md](CLAUDE.md).
+
+The script for the live demo in our presentation is in [DEMO.md](DEMO.md).

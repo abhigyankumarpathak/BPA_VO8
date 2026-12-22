@@ -59,14 +59,22 @@ Build every page and navigation link with simple placeholder content, so the who
 
 ## Stage 8 — Revenue features (demo level)
 - Sponsored items: taste-matched, labeled, max 1 per 10 cards; hidden for Premium.
-- Local Picks row driven by the admin page.
+  Built: a listing shows only if the user likes one of the brand's target qualities
+  and the model gives them at least a 50% chance of liking the product; it takes
+  the 5th spot of a group of 10.
+- Local Picks row driven by the admin page (12 made-up Wilmington shops in `convex/seedData.ts`).
 - Premium toggle (fake checkout for the demo).
+- Admin page: Premium totals, listing views/clicks (totals only), pause/resume, add-listing forms.
+  Make an admin with `npx convex run admin:setAdmin '{"username": "…"}'` (add `--prod` for the live site).
 
 ## Stage 9 — Retention and polish
-- Birthday/holiday reminder emails (Convex scheduled functions) to people a wishlist was shared with.
-- Price-drop alert (demo: change a seeded price → alert fires).
+- Birthday/holiday reminders (Convex scheduled functions) to people a wishlist was shared with.
+  Built without email (see Stage 3): signed-in givers tap "Remind me" and get an in-app
+  alert a week before; anyone can "Add to calendar" (.ics file).
+- Price-drop alert (demo: the admin page's "Demo: price drop" lowers a price → alert fires).
+  Alerts appear on the new Alerts page, with an unread badge in the nav.
 - Mobile-friendly layout, loading and empty states.
-- Short demo script for the 10-minute presentation.
+- Short demo script for the 10-minute presentation: `DEMO.md`.
 
 ## Later (business plan only)
 Only as talking points for the business plan and judges' questions; none of this is built, since Wishly is a BPA demo:
